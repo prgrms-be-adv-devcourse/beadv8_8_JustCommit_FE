@@ -155,7 +155,9 @@ function ChatPanel({ isOpen, onSelectProduct }) {
     // 답변 자리를 먼저 만들고, 이벤트가 올 때마다 이 메시지만 고침
     const bot = createMessage({ role: 'bot', text: '', products: [], streaming: true });
     const updateBot = (change) =>
-      setMessages((prev) => prev.map((item) => (item.id === bot.id ? { ...item, ...change(item) } : item)));
+      setMessages((prev) =>
+        prev.map((item) => (item.id === bot.id ? { ...item, ...change(item) } : item)),
+      );
 
     setMessages((prev) => [...prev, createMessage({ role: 'user', text: message }), bot]);
     setInput('');
