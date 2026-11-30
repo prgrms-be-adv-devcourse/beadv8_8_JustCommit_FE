@@ -76,7 +76,7 @@ export function subscribeSse(path, onEvent) {
 }
 
 // SSE 형식: "event: 이름" / "data: 값" 줄 뒤 빈 줄이 오면 이벤트 하나. ":"로 시작하는 줄은 주석(ping)
-async function readEvents(body, onEvent) {
+export async function readEvents(body, onEvent) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = '';
   let name = 'message';

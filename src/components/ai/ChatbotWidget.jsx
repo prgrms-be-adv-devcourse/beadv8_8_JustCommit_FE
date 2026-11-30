@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import { sendChatMessage } from '../../api/aiApi';
+import { streamChatMessage } from '../../api/aiApi';
 import { CHAT_EXAMPLES, CHAT_MESSAGE_MAX, getChatErrorInfo } from '../../constants/ai';
 import { formatPrice } from '../../utils/format';
 import ProductThumbnail from '../product/ProductThumbnail';
 
-// 식물 상담 챗봇 (ai POST chatbot/messages, 로그인 필요)
+// 식물 상담 챗봇 (ai POST chatbot/messages/stream, 로그인 필요)
+// 상품 카드는 검색이 끝나자마자, 답변은 조각이 오는 대로 이어 붙여 보여 줌
 // 화면 오른쪽 아래 버튼 → 채팅 패널. Layout에 붙어 있어 화면을 옮겨도 대화가 남음
 // 답변은 일반 텍스트로만 그림 (HTML로 해석하지 않음, 줄바꿈만 유지)
 
@@ -75,11 +76,23 @@ function BotMessage({ message, onSelectProduct }) {
     );
   }
 
+  // 답변 첫 조각이 오기 전에는 만드는 중 표시
+  const isWaiting = message.streaming && !message.text;
+
   return (
     <div className="self-start max-w-[92%] flex flex-col gap-2">
-      <p className="px-3 py-2 bg-[#f3f4f6] text-[14px] text-[#111827] leading-relaxed whitespace-pre-wrap break-words">
-        {message.text}
-      </p>
+      {isWaiting ? (
+        <p
+          className="self-start px-3 py-2 bg-[#f3f4f6] text-[13px] text-gray-500 animate-pulse"
+          role="status"
+        >
+          답변을 만드는 중이에요...
+        </p>
+      ) : (
+        <p className="px-3 py-2 bg-[#f3f4f6] text-[14px] text-[#111827] leading-relaxed whitespace-pre-wrap break-words">
+          {message.text}
+        </p>
+      )}
       {message.answerGenerated === false && (
         <p className="text-[11px] text-gray-400">
           맞춤 답변을 만들지 못해 기본 안내를 보여 드려요.
@@ -124,11 +137,11 @@ function ChatPanel({ isOpen, onSelectProduct }) {
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
-  // 새 메시지 · 로딩 표시가 생기면 맨 아래로
+  // 새 메시지 · 답변 조각이 오면 맨 아래로
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [messages, isSending]);
+  }, [messages]);
 
   // 패널을 열면 입력창에 바로 쓸 수 있게
   useEffect(() => {
@@ -139,31 +152,39 @@ function ChatPanel({ isOpen, onSelectProduct }) {
     const message = text.trim();
     if (!message || isSending) return;
 
-    setMessages((prev) => [...prev, createMessage({ role: 'user', text: message })]);
+    // 답변 자리를 먼저 만들고, 이벤트가 올 때마다 이 메시지만 고침
+    const bot = createMessage({ role: 'bot', text: '', products: [], streaming: true });
+    const updateBot = (change) =>
+      setMessages((prev) => prev.map((item) => (item.id === bot.id ? { ...item, ...change(item) } : item)));
+
+    setMessages((prev) => [...prev, createMessage({ role: 'user', text: message }), bot]);
     setInput('');
     setIsSending(true);
 
     try {
-      const response = await sendChatMessage({ conversationId, message });
-      const data = response.data.data;
+      const data = await streamChatMessage({
+        conversationId,
+        message,
+        onProducts: ({ products }) => updateBot(() => ({ products: products ?? [] })),
+        onDelta: (piece) => updateBot((item) => ({ text: item.text + piece })),
+      });
       setConversationId(data.conversationId);
-      setMessages((prev) => [
-        ...prev,
-        createMessage({
-          role: 'bot',
-          text: data.answer,
-          answerGenerated: data.answerGenerated,
-          products: data.products ?? [],
-          // 답변이 참고한 품종(data.species)은 그리지 않음: 상품이 없는 품종은 눌러도 빈 목록이라 헷갈림
-        }),
-      ]);
+      // 끝 이벤트의 답변 · 카드로 바꿈 (답변 생성이 실패하면 고정 문장, 대안 상품 카드는 여기서만 옴)
+      // 답변이 참고한 품종(data.species)은 그리지 않음: 상품이 없는 품종은 눌러도 빈 목록이라 헷갈림
+      updateBot(() => ({
+        text: data.answer,
+        answerGenerated: data.answerGenerated,
+        products: data.products ?? [],
+        streaming: false,
+      }));
     } catch (error) {
       const { message: errorText, resetConversation } = getChatErrorInfo(error);
       if (resetConversation) setConversationId(null);
       // 보낸 질문은 입력창에 다시 넣어 바로 다시 보낼 수 있게
       setInput(message);
+      // 대화에 저장되지 않은 답변이므로 이미 보인 조각은 지우고 오류로 바꿈
       setMessages((prev) => [
-        ...prev,
+        ...prev.filter((item) => item.id !== bot.id),
         createMessage({ role: 'bot', kind: 'error', text: errorText }),
       ]);
     } finally {
@@ -217,14 +238,6 @@ function ChatPanel({ isOpen, onSelectProduct }) {
           ) : (
             <BotMessage key={message.id} message={message} onSelectProduct={onSelectProduct} />
           ),
-        )}
-        {isSending && (
-          <p
-            className="self-start px-3 py-2 bg-[#f3f4f6] text-[13px] text-gray-500 animate-pulse"
-            role="status"
-          >
-            답변을 만드는 중이에요...
-          </p>
         )}
       </div>
 
