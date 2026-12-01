@@ -258,10 +258,17 @@ export function getSellerNickname(sellerId) {
 }
 
 // 주문 상세 응답의 sellerOrders[]에 판매자 닉네임(sellerNickname · sellerName)을 붙임. 실패해도 주문은 그대로 돌려줌
+// 탈퇴한 판매자는 공개 상점 API가 404이므로 호출하지 않는다
 export async function withSellerNicknames(order) {
   const sellerOrders = order?.sellerOrders ?? [];
   if (sellerOrders.length === 0) return order;
-  const nicknames = await Promise.all(sellerOrders.map((sellerOrder) => getSellerNickname(sellerOrder.sellerId)));
+  const nicknames = await Promise.all(
+    sellerOrders.map((sellerOrder) =>
+      sellerOrder.sellerWithdrawn === true
+        ? '탈퇴한 회원'
+        : getSellerNickname(sellerOrder.sellerId),
+    ),
+  );
   return {
     ...order,
     sellerOrders: sellerOrders.map((sellerOrder, index) =>
