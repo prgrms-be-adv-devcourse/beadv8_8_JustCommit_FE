@@ -12,6 +12,11 @@ export const NOTIFICATION_TYPE = {
   SELLER_SHIPMENT_IN_TRANSIT: { kind: '배송', icon: 'local_shipping', role: 'seller', badge: '판매' },
   SELLER_SHIPMENT_DELIVERED: { kind: '배송', icon: 'home', role: 'seller', badge: '판매' },
   PURCHASE_CONFIRMED: { kind: '정산', icon: 'verified', role: 'seller', badge: '정산' },
+  SELLER_RETURN_REQUESTED: { kind: '반품', icon: 'assignment_return', role: 'seller', badge: '판매' },
+  SELLER_RETURN_AUTO_APPROVED: { kind: '반품', icon: 'check_circle', role: 'seller', badge: '판매' },
+  SELLER_RETURN_PICKED_UP: { kind: '반품', icon: 'package_2', role: 'seller', badge: '판매' },
+  SETTLEMENT_COMPLETED: { kind: '정산', icon: 'payments', role: 'seller', badge: '정산' },
+  SETTLEMENT_COLLECTED: { kind: '정산', icon: 'money_off', role: 'seller', badge: '정산' },
   // 구매자
   SHIPMENT_PICKED_UP: { kind: '배송', icon: 'package_2', role: 'buyer', badge: '구매' },
   SHIPMENT_IN_TRANSIT: { kind: '배송', icon: 'local_shipping', role: 'buyer', badge: '구매' },
@@ -20,9 +25,12 @@ export const NOTIFICATION_TYPE = {
   SELLER_ORDER_PARTLY_ACCEPTED: { kind: '주문', icon: 'check_circle', role: 'buyer', badge: '구매' },
   SELLER_ORDER_REJECTED: { kind: '주문', icon: 'cancel', role: 'buyer', badge: '구매' },
   SELLER_ORDER_AUTO_CANCELLED: { kind: '주문', icon: 'cancel', role: 'buyer', badge: '구매' },
-  // 판매자 (상품 검수 통과 · 반려, BE NotificationType PRODUCT_APPROVED · PRODUCT_REJECTED)
+  RETURN_REJECTED: { kind: '반품', icon: 'cancel', role: 'buyer', badge: '구매' },
+  RETURN_REFUNDED: { kind: '반품', icon: 'currency_exchange', role: 'buyer', badge: '구매' },
+  // 판매자 (상품 검수 통과 · 반려 · 관리자 강제 숨김, 누르면 그 상품의 검수 결과)
   PRODUCT_APPROVED: { kind: '검수', icon: 'check_circle', role: 'product', badge: '검수' },
   PRODUCT_REJECTED: { kind: '검수', icon: 'block', role: 'product', badge: '검수' },
+  PRODUCT_ADMIN_HIDDEN: { kind: '숨김', icon: 'visibility_off', role: 'product', badge: '검수' },
   // 관리자 (사진 검수가 12시간 넘게 기다림, recipient_role=ADMIN — BE가 같은 /notifications API에서 관리자에게 보여 줌)
   ADMIN_REVIEW_DELAYED: { kind: '검수 지연', icon: 'schedule', role: 'admin', badge: '검수' },
   ORDER_ITEM_AUTO_CONFIRMED: { kind: '구매 확정', icon: 'verified', role: 'buyer', badge: '구매' },
